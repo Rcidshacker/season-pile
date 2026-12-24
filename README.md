@@ -80,6 +80,7 @@ Open `index.html`. That is the whole setup.
 | `sim.js` | Piles, balls, water and boats. No drawing |
 | `main.js` | Input, saving and drawing |
 | `scenery.js` | The landscapes |
+| `surface.js` | Textures, wear, reflections, shadows and window rooms for the landscapes |
 | `sound.js` | Every sound, made from noise and tones |
 | `test.js` | Run with `node test.js` |
 

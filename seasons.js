@@ -56,6 +56,7 @@
         const a = rnd() * TAU, r = Math.sqrt(rnd()) * 40, s = 2 + rnd() * 6;
         oval(g, Math.cos(a) * r, Math.sin(a) * r, s, s * 0.6, a, rnd() < 0.5 ? '#dbe5f799' : '#ffffffcc');
       }
+      g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.5; g.drawImage(Surface.relief('snow', 1), 0, 0, 150, 150); g.restore();
       for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 42; dot(g, Math.cos(a) * r, Math.sin(a) * r, 0.5 + rnd() * 0.5, '#ffffff'); }
     });
   }
@@ -69,16 +70,19 @@
       }
     });
   }
-  // light from the right; the page turns it towards the sun or the moon
-  function light(dark, bright) {
-    return image(108, 108, g => {
-      g.beginPath(); g.arc(54, 54, 47.5, 0, TAU); g.clip();
-      const fill = (x, y, r0, r1, a, b) => { const f = g.createRadialGradient(x, y, r0, x, y, r1); f.addColorStop(0, a); f.addColorStop(1, b); g.fillStyle = f; g.fillRect(0, 0, 108, 108); };
-      fill(86, 54, 30, 82, dark.slice(0, 7) + '00', dark);
-      fill(78, 54, 0, 34, bright, bright.slice(0, 7) + '00');
-      // a thin bright rim on the lit side
-      fill(38, 54, 54, 64, bright.slice(0, 7) + '00', bright.slice(0, 7) + 'f0');
-    });
+  // light from the right; the page turns it towards the sun or the moon.
+  // rough: how far the highlight spreads. soak: how far light creeps round into the shade, as it does in snow and petals
+  function light(dark, bright, rough, soak) {
+    const hex = c => [1, 3, 5, 7].map(i => parseInt(c.slice(i, i + 2), 16)), [d, b] = [hex(dark), hex(bright)], c = document.createElement('canvas'), n = c.width = c.height = 216, g = c.getContext('2d'), out = g.createImageData(n, n);
+    for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
+      const u = (x + 0.5 - n / 2) / 95, v = (y + 0.5 - n / 2) / 95, q = u * u + v * v;
+      if (q > 1) continue;
+      const z = Math.sqrt(1 - q), [, shine] = Surface.lit(u, v, z, [0.8, 0, 0.6], rough, 0.05), day = Math.max(0, (u * 0.8 + z * 0.6 + soak) / (1 + soak)), rim = (1 - z) ** 4 * Math.max(0, u);
+      const shade = Math.max(0, 1 - day * 1.45 - 0.12), gain = Math.min(1, shine * 0.9 + rim * 1.1 + Math.max(0, day - 0.72) * 1.1), dim = shade > gain, edge = Math.min(1, (1 - Math.sqrt(q)) * 95);
+      out.data.set(dim ? [d[0], d[1], d[2], d[3] * shade * edge] : [b[0], b[1], b[2], Math.min(255, b[3] * 1.5) * (gain - shade) * edge], i);
+    }
+    g.putImageData(out, 0, 0);
+    return c;
   }
 
   // a turned-out bucket of sand; the plain one carries another floor
@@ -91,6 +95,7 @@
       else { g.lineTo(11, 22); g.lineTo(11, 3); g.lineTo(85, 3); }
       g.lineTo(85, 22); g.lineTo(83, 22); g.lineTo(91, 95); g.closePath(); g.fill();
       g.globalCompositeOperation = 'source-atop';
+      g.globalAlpha = 0.26; g.drawImage(Surface.relief('soil', 1), 0, 0, 110, 110); g.globalAlpha = 1;
       g.fillStyle = '#9a6c3055'; g.fillRect(0, 22, 96, 3); g.fillRect(0, 88, 96, 8);
       for (let i = 0; i < 420; i++) dot(g, rnd() * 96, rnd() * 96, 0.4 + rnd() * 0.6, rnd() < 0.5 ? '#8c622c55' : '#fff2cc88');
     });
@@ -133,10 +138,10 @@
     feel: { grip: 0.984, inherit: 0.5, chunks: 7, burst: 430 },
     css: { bg: '#24385f', ink: '#f4f7ff', 'on-ink': '#1c2c4d', panel: '#1a2a4ce6', soft: '#bccae8', line: '#ffffff2e', accent: '#ff9a6b' },
     letter: '#e2532f', shadow: '#1a2a5568',
-    pile: ['#ffffff', '#dce6fa', '#a9bce4'], edge: '#ffffff', shade: '#8ea6d833', speck: ['#ffffff', '#b5c6ea'],
+    pile: ['#ffffff', '#dce6fa', '#a9bce4'], edge: '#ffffff', shade: '#8ea6d833', relief: 'snow', speck: ['#ffffff', '#b5c6ea'],
     slope: 2.6, fall: 230, sway: 16, depth: 27, fallSize: 3, soft: '#ffffff',
     kinds: ['flake'], colors: [['#ffffff'], ['#f1f5ff'], ['#e2ebff'], ['#ffffff']],
-    body: snowball, lit: () => light('#34509ce0', '#fffbeaa0'), sun: [0.84, 0.17],
+    body: snowball, lit: () => light('#34509cff', '#fffbeaa0', 0.6, 0.35), sun: [0.84, 0.17],
     base(g, r, f) {
       for (const s of [-1, 1]) {
         const k = f.t(2), w = Math.sin(f.time * 1.6 + s) * 0.05 + (f.happy ? 0.35 : 0), x = s * r * (0.85 + 0.8 * k), y = -r * (0.45 + w) * k;
@@ -181,7 +186,7 @@
     pile: ['#f5b0c6', '#e88eab', '#c9668a'], edge: '#ffd3e0', shade: '#c9668a22',
     slope: 1.5, fall: 120, sway: 46, depth: 25, fallSize: 6, loose: true, soft: '#ffd9e5', farAlpha: 0.75,
     kinds: ['petal'], colors: [['#ffc4d6', '#f59ab8'], ['#f9a3bf', '#e87a9f'], ['#fff0f4', '#ffc9d8'], ['#ef87a8', '#d9628a']],
-    body: s => bundle('#f0a0ba', s.sprites, 130), lit: () => light('#7c2f66d8', '#fff6dc90'), sun: [0.2, 0.42],
+    body: s => bundle('#f0a0ba', s.sprites, 130), lit: () => light('#7c2f66f0', '#fff6dc90', 0.55, 0.3), sun: [0.2, 0.42],
     behind(g, r, f, level, covered) {
       if (level === 0) { dot(g, -r * 0.92, r * 0.42, r * 0.3 * f.t(2), '#fff3f5'); return; }
       if (covered) return;
@@ -229,7 +234,7 @@
     feel: { gravity: 1.45, grip: 0.8, smash: 780, burst: 330, lift: 40, inherit: 0.3, drop: 1.1, drag: 0.985 },
     css: { bg: '#a9dfe0', ink: '#10394a', 'on-ink': '#f6fcfb', panel: '#fffaf0f0', soft: '#4b6f7b', line: '#10394a26', accent: '#c93f28' },
     letter: '#0d6780', shadow: '#5a421868',
-    pile: ['#fbe7b8', '#eccb8d', '#cfa262'], edge: '#fff3cf', shade: '#b0803a30', speck: ['#fff6da', '#b98b4c', '#d9b173'],
+    pile: ['#fbe7b8', '#eccb8d', '#cfa262'], edge: '#fff3cf', shade: '#b0803a30', relief: 'soil', speck: ['#fff6da', '#b98b4c', '#d9b173'],
     slope: 1.0, fall: 70, sway: 10, depth: 23, fallSize: 2, bitScale: 1.6, soft: '#f3dcaa', farAlpha: 0.5,
     kinds: ['grain'], colors: [['#fbe7b8'], ['#e2b975'], ['#c99a58'], ['#fff3d2']],
     sun: [0.8, 0.16],
@@ -269,7 +274,7 @@
     slope: 1.3, fall: 90, sway: 60, depth: 27, fallSize: 8, loose: true, soft: '#f0c58a', farAlpha: 0.8,
     kinds: ['maple', 'oval', 'oak', 'maple', 'oval'],
     colors: [['#dc5a2c', '#c0421f', '#7d2410'], ['#eeb23c', '#d8942a', '#94601a'], ['#a9642c', '#8c4d20', '#5a2e12'], ['#c43324', '#a3241c', '#6b1410'], ['#e98a33', '#cf6f24', '#8c4414']],
-    body: s => bundle('#a34f24', s.sprites, 80), lit: () => light('#35101cd8', '#ffe6a088'), sun: [0.8, 0.36],
+    body: s => bundle('#a34f24', s.sprites, 80), lit: () => light('#35101cd0', '#ffe6a098', 0.42, 0.1), sun: [0.8, 0.36],
     behind(g, r, f, level) {
       // two rows of spines, bristling when poked
       const k = f.t(level ? 0 : 1), long = f.happy ? 1.5 : 1.38;
@@ -364,7 +369,7 @@
       s.sprites = pieces(s.kinds, s.colors, s.fallSize);
       s.texture = s.body && s.body(s);
       s.shine = s.lit && s.lit();
-      s.speckle = s.speck && image(90, 60, g => { for (let i = 0; i < 150; i++) dot(g, rnd() * 90, rnd() * 60, 0.35 + rnd() * 0.6, s.speck[i % s.speck.length]); });
+      s.speckle = s.speck && image(128, 128, g => { g.globalAlpha = s.relief === 'soil' ? 0.25 : 0.45; g.drawImage(Surface.relief(s.relief, 1), 0, 0, 128, 128); g.globalAlpha = 1; for (let i = 0; i < 440; i++) dot(g, rnd() * 128, rnd() * 128, 0.35 + rnd() * 0.6, s.speck[i % s.speck.length]); });
       s.puff = image(40, 40, g => glow(g, 20, 20, 20, s.soft + 'cc', s.soft + '00'));
       if (s.extra) s.extra(s);
     };

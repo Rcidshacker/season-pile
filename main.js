@@ -31,7 +31,7 @@
     titleBox = t.getBoundingClientRect();
     return { left: r.left + 4, right: r.right - 4, top: r.top + 3 };
   }
-  function paintScene(s) {
+  function paintScene(s, only) {
     const art = Scenery[s.key], w = innerWidth + 48, h = innerHeight + 24;
     const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h)));
     let el = s.scene;
@@ -42,6 +42,7 @@
       $('scenes').append(el);
     }
     ['far', 'near'].forEach((layer, i) => {
+      if (only !== undefined && only !== i) return;
       const c = el.children[i];
       c.width = w * scale; c.height = h * scale;
       const g = c.getContext('2d');
@@ -49,23 +50,28 @@
       const spots = art[layer](g, w, h, clamp(Math.min(w / 1500, h / 850), 0.55, 1.6));
       if (spots) s.spots = spots;
     });
-    s.painted = innerWidth + 'x' + innerHeight;
+    if (only !== 0) s.painted = innerWidth + 'x' + innerHeight;
   }
   const fresh = s => s.painted === innerWidth + 'x' + innerHeight;
   // the other scenes are painted one by one while nothing else is happening
   let idle = 0;
-  function paintRest() {
+  function paintRest(wait = 350) {
     clearTimeout(idle);
     idle = setTimeout(() => {
       const s = SEASONS.find(o => !fresh(o));
       if (!s) return;
       if (drag) return paintRest();
-      s.build(); paintScene(s);
+      // in small steps, so no frame waits long: the maps first, then one layer at a time
+      const size = innerWidth + 'x' + innerHeight;
+      if (Surface.ahead.length) { Surface.ahead.shift()(); return paintRest(30); }
+      if (!s.sprites) { s.build(); return paintRest(60); }
+      if (s.begun !== size) { paintScene(s, 0); s.begun = size; return paintRest(120); }
+      paintScene(s, 1);
       // shown for a moment, all but invisible, so its first real showing has nothing left to load
       s.scene.classList.add('warm');
       setTimeout(() => s.scene.classList.remove('warm'), 200);
       paintRest();
-    }, 350);
+    }, wait);
   }
   let repaint = 0;
   function resize() {
@@ -554,6 +560,7 @@
     f.addColorStop(0, a); f.addColorStop(0.35, b); f.addColorStop(1, c);
     trace(g, s, o, 0, 0, 0, true);
     g.fillStyle = f; g.fill();
+    Surface.caustics(g, calm ? 3 : now, 0.55, 0.5, 0.3 * grow);
     g.strokeStyle = season.shade; g.lineWidth = 2;
     for (const inset of [6, 13]) { trace(g, s, o, 0, 0, inset, false); g.stroke(); }
     trace(g, s, o, 0, 0, 0, false);
@@ -648,10 +655,16 @@
           // it falls away from the sun or the moon and ends where the surface ends
           const s = Sim.surfaceBelow(world, x, y), away = -Math.cos(sunAngle(x, y)), a = clamp(x - c.r * (0.9 - Math.min(0, away) * 1.5), s.x0, s.x1), b = clamp(x + c.r * (0.9 + Math.max(0, away) * 1.5), s.x0, s.x1);
           // and follows the shape of the pile
-          g.globalAlpha = near * grow; g.fillStyle = season.shadow; g.beginPath();
-          for (let i = 0; i <= 16; i++) { const q = a + (b - a) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1); }
-          for (let i = 15; i > 0; i--) { const q = a + (b - a) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1 + 9 * Math.sin(Math.PI * i / 16)); }
-          g.fill(); g.globalAlpha = 1;
+          // three sizes on top of each other give it a soft edge, softer the higher the clump
+          g.fillStyle = season.shadow;
+          for (let k = -1; k < 2; k++) {
+            const spread = k * (4 + (1 - near) * 9), a1 = clamp(a - spread, s.x0, s.x1), b1 = clamp(b + spread, s.x0, s.x1);
+            g.globalAlpha = near * grow * 0.45; g.beginPath();
+            for (let i = 0; i <= 16; i++) { const q = a1 + (b1 - a1) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1); }
+            for (let i = 15; i > 0; i--) { const q = a1 + (b1 - a1) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1 + (9 + k * 3) * Math.sin(Math.PI * i / 16)); }
+            g.fill();
+          }
+          g.globalAlpha = 1;
         }
       }
       g.save();
@@ -738,6 +751,7 @@
     back.clearRect(0, 0, W, H);
     const sx = clamp((ptr.x - W / 2) / W, -0.5, 0.5);
     if (Scenery[season.key].life) Scenery[season.key].life(back, W, H, now, season.spots, wind, calm);
+    Surface.live(back, season.spots, parallax, now, calm, grow * grow);
     back.globalAlpha = season.farAlpha || 0.6;
     for (let i = 0; i < count; i++) if (i % NEAR) drawFaller(back, i, alpha, 0.55);
     back.globalAlpha = 1;
