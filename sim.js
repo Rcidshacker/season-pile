@@ -348,7 +348,12 @@
     c.vx = Math.max(-2400, Math.min(2400, vx));
     c.vy = Math.max(-2400, Math.min(2400, vy));
     for (let o = riderOf(w, c); o; o = riderOf(w, o)) { o.vx = c.vx; o.vy = c.vy; }
+    // let go gently above another clump, it is meant to land on it
+    c.aim = null;
+    if (Math.hypot(c.vx, c.vy) > 250) return;
+    for (const o of w.clumps) if (canCatch(w, c, o) && (!c.aim || Math.abs(o.x - c.x) < Math.abs(c.aim.x - c.x))) c.aim = o;
   }
+  const canCatch = (w, c, o) => rootOf(o) !== rootOf(c) && !carried(o) && o.level < 2 && !riderOf(w, o) && Math.abs(o.x - c.x) < c.r + o.r && c.y + c.r <= o.y && o.y - c.y < (c.r + o.r) * 3;
   function addBit(w, x, y, vx, vy, vol, big = 0) {
     if (w.bits.length >= MAX_BITS) {
       const s = surfaceBelow(w, x, y);
@@ -431,10 +436,12 @@
         continue;
       }
       const wasBottom = c.y + c.r;
+      if (c.aim && !(w.clumps.includes(c.aim) && canCatch(w, c, c.aim))) c.aim = null;
       c.px = c.x; c.py = c.y;
       c.vy += G * feel.gravity * dt;
       c.vx *= 1 - feel.air * dt; c.vy *= 1 - feel.air * dt;
       c.x += c.vx * dt; c.y += c.vy * dt;
+      if (c.aim) { c.vx *= 0.9; c.x += (c.aim.x - c.x) * 0.08; }
       if ((c.x < c.r || c.x > w.W - c.r) && Math.abs(c.vx) > feel.smash) smashed.add(c);
       wall(w, c, c.r);
 
@@ -463,7 +470,11 @@
           // friction keeps a figure together, and it settles straight
           c.vx = under.vx + (c.vx - under.vx) * 0.6;
           if (c.under === under) c.x += (under.x - c.x) * 0.02;
-        } else c.vx *= riderOf(w, c) ? 0.9 : feel.grip;
+        } else {
+          c.vx *= riderOf(w, c) ? 0.9 : feel.grip;
+          // a slow roll stops instead of creeping on
+          c.vx -= Math.sign(c.vx) * Math.min(Math.abs(c.vx), 60 * dt);
+        }
         c.under = under;
       } else if (c.y + c.r < support - 2) {
         c.under = null;
@@ -480,7 +491,7 @@
     const speed = c => c.held ? [(c.x - c.px) / dt, (c.y - c.py) / dt] : [c.vx, c.vy];
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y, room = (a.r + b.r) * 0.97, d = Math.hypot(dx, dy);
-      if (d >= room || smashed.has(a) || smashed.has(b) || rootOf(a) === rootOf(b)) continue;
+      if (d >= room || smashed.has(a) || smashed.has(b) || rootOf(a) === rootOf(b) || a.aim === b || b.aim === a) continue;
       const handA = carried(a), handB = carried(b), upper = dy > 0 ? a : b, lower = upper === a ? b : a;
       // being set down on top is not a collision
       if (Math.abs(dx) < (a.r + b.r) * 0.6 && upper.y < lower.y - lower.r * 0.5) continue;

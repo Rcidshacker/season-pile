@@ -289,6 +289,30 @@ const levels = list => list.map(c => c.level).join();
   assert(Math.abs(a.x - x) < 6, 'neighbour shoved: ' + (a.x - x));
 }
 
+// a ball let go gently over another finds its place, also when the aim is a little off
+for (const off of [-0.95, -0.7, 0, 0.7, 0.95]) for (const up of [4, 60]) {
+  const w = world(), a = S.addClump(w, 400, 250, 4000); run(w, 3);
+  const b = S.addClump(w, a.x, a.y, 3000);
+  S.hold(b, b.x, b.y);
+  b.x = b.px = a.x + (a.r + b.r) * off; b.y = b.py = a.y - a.r - b.r - up;
+  S.release(w, b, 0, 0); run(w, 2);
+  assert.strictEqual(b.under, a, `let go at ${off}, ${up} up: did not stack`);
+}
+// clear of it, the ball lands beside it; thrown, it flies on
+for (const [off, vx] of [[1.2, 0], [0.8, 500]]) {
+  const w = world(), a = S.addClump(w, 400, 250, 4000); run(w, 3);
+  const b = S.addClump(w, a.x + (a.r + 20) * off, a.y - a.r - 60, 3000);
+  S.release(w, b, vx, 0); run(w, 0.6);
+  assert(w.clumps.includes(b) && !b.under, `let go at ${off} with speed ${vx}: should not stack`);
+}
+// a slow roll comes to rest, so there is something still to aim at
+{
+  const w = world(), a = S.addClump(w, 400, 250, 4000); run(w, 3);
+  w.feel = { ...w.feel, grip: 0.988 };
+  const x = a.x; a.vx = 87; run(w, 1.2);
+  assert(Math.abs(a.vx) < 1 && Math.abs(a.x - x) < 40, `still rolling at ${a.vx}, moved ${a.x - x}`);
+}
+
 // boats: stack, carry, capsize
 {
   const pond = () => { const w = S.createWorld(800, 600, { left: 200, right: 600, top: 300 }, { slope: 1, water: true, rim: 30 }); w.surfaces.forEach(s => s.pile.h.fill(20)); return w; };
