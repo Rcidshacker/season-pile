@@ -69,12 +69,15 @@
       }
     });
   }
-  function light(dir, dark, bright) {
+  // light from the right; the page turns it towards the sun or the moon
+  function light(dark, bright) {
     return image(108, 108, g => {
       g.beginPath(); g.arc(54, 54, 47.5, 0, TAU); g.clip();
-      const f = g.createRadialGradient(54 + dir * 18, 34, 8, 54 - dir * 3, 56, 58);
-      f.addColorStop(0, bright); f.addColorStop(0.42, bright.slice(0, 7) + '00'); f.addColorStop(0.5, dark.slice(0, 7) + '00'); f.addColorStop(1, dark);
-      g.fillStyle = f; g.fillRect(0, 0, 108, 108);
+      const fill = (x, y, r0, r1, a, b) => { const f = g.createRadialGradient(x, y, r0, x, y, r1); f.addColorStop(0, a); f.addColorStop(1, b); g.fillStyle = f; g.fillRect(0, 0, 108, 108); };
+      fill(86, 54, 30, 82, dark.slice(0, 7) + '00', dark);
+      fill(78, 54, 0, 34, bright, bright.slice(0, 7) + '00');
+      // a thin bright rim on the lit side
+      fill(38, 54, 54, 64, bright.slice(0, 7) + '00', bright.slice(0, 7) + 'f0');
     });
   }
 
@@ -82,7 +85,7 @@
   function tower(open) {
     return image(96, 96, g => {
       const f = g.createLinearGradient(8, 0, 88, 0);
-      f.addColorStop(0, '#c49350'); f.addColorStop(0.4, '#e6c07e'); f.addColorStop(0.75, '#f9e3ae'); f.addColorStop(1, '#eccb8d');
+      f.addColorStop(0, '#8f6038'); f.addColorStop(0.3, '#b98548'); f.addColorStop(0.62, '#ecc988'); f.addColorStop(0.9, '#fff0c4'); f.addColorStop(1, '#fff8dc');
       g.fillStyle = f; g.beginPath(); g.moveTo(5, 95); g.lineTo(13, 22);
       if (open) for (const x of [11, 30.8, 50.6, 70.4]) { g.lineTo(x, 22); g.lineTo(x, 8); g.lineTo(x + 14.6, 8); g.lineTo(x + 14.6, 18); g.lineTo(x + 19.8, 18); }
       else { g.lineTo(11, 22); g.lineTo(11, 3); g.lineTo(85, 3); }
@@ -129,11 +132,11 @@
     name: 'Winter', title: 'Snowed in', hint: 'Roll the snow, stack it, smash it. Or write something and press Enter',
     feel: { grip: 0.984, inherit: 0.5, chunks: 7, burst: 430 },
     css: { bg: '#24385f', ink: '#f4f7ff', 'on-ink': '#1c2c4d', panel: '#1a2a4ce6', soft: '#bccae8', line: '#ffffff2e', accent: '#ff9a6b' },
-    letter: '#e2532f', shadow: '#1a2a5540',
+    letter: '#e2532f', shadow: '#1a2a5568',
     pile: ['#ffffff', '#dce6fa', '#a9bce4'], edge: '#ffffff', shade: '#8ea6d833', speck: ['#ffffff', '#b5c6ea'],
     slope: 2.6, fall: 230, sway: 16, depth: 27, fallSize: 3, soft: '#ffffff',
     kinds: ['flake'], colors: [['#ffffff'], ['#f1f5ff'], ['#e2ebff'], ['#ffffff']],
-    body: snowball, lit: () => light(1, '#5f7bb8b0', '#ffffffcc'),
+    body: snowball, lit: () => light('#34509ce0', '#fffbeaa0'), sun: [0.84, 0.17],
     base(g, r, f) {
       for (const s of [-1, 1]) {
         const k = f.t(2), w = Math.sin(f.time * 1.6 + s) * 0.05 + (f.happy ? 0.35 : 0), x = s * r * (0.85 + 0.8 * k), y = -r * (0.45 + w) * k;
@@ -173,12 +176,12 @@
     name: 'Spring', title: 'Petal weather', hint: 'Gather petals, stack a bunny, blow it apart. Or write something and press Enter',
     // floats down, falls apart at a touch, and hangs in the air as a cloud
     feel: { gravity: 0.42, air: 1.3, bounce: 0.2, grip: 0.975, smash: 520, burst: 760, lift: 380, inherit: 0.55, drop: 0.13, drag: 0.968, flutter: 260 },
-    css: { bg: '#f7dfde', ink: '#4a2838', 'on-ink': '#fff6f3', panel: '#fffaf6f0', soft: '#855c6c', line: '#4a283826', accent: '#b83a69' },
-    letter: '#8e1f4f', shadow: '#7a324a38', deep: '#a83f68',
+    css: { bg: '#b9dce4', ink: '#4a2838', 'on-ink': '#fff6f3', panel: '#fffaf6f0', soft: '#855c6c', line: '#4a283826', accent: '#b83a69' },
+    letter: '#8e1f4f', shadow: '#6a2a5058', deep: '#a83f68',
     pile: ['#f5b0c6', '#e88eab', '#c9668a'], edge: '#ffd3e0', shade: '#c9668a22',
     slope: 1.5, fall: 120, sway: 46, depth: 25, fallSize: 6, loose: true, soft: '#ffd9e5', farAlpha: 0.75,
     kinds: ['petal'], colors: [['#ffc4d6', '#f59ab8'], ['#f9a3bf', '#e87a9f'], ['#fff0f4', '#ffc9d8'], ['#ef87a8', '#d9628a']],
-    body: s => bundle('#f0a0ba', s.sprites, 130), lit: () => light(-1, '#a83f6890', '#fff4f7a0'),
+    body: s => bundle('#f0a0ba', s.sprites, 130), lit: () => light('#7c2f66d8', '#fff6dc90'), sun: [0.2, 0.42],
     behind(g, r, f, level, covered) {
       if (level === 0) { dot(g, -r * 0.92, r * 0.42, r * 0.3 * f.t(2), '#fff3f5'); return; }
       if (covered) return;
@@ -225,10 +228,11 @@
     // heavy and dead: it stops where it lands and slumps into a mound
     feel: { gravity: 1.45, grip: 0.8, smash: 780, burst: 330, lift: 40, inherit: 0.3, drop: 1.1, drag: 0.985 },
     css: { bg: '#a9dfe0', ink: '#10394a', 'on-ink': '#f6fcfb', panel: '#fffaf0f0', soft: '#4b6f7b', line: '#10394a26', accent: '#c93f28' },
-    letter: '#0d6780', shadow: '#5a42184a',
+    letter: '#0d6780', shadow: '#5a421868',
     pile: ['#fbe7b8', '#eccb8d', '#cfa262'], edge: '#fff3cf', shade: '#b0803a30', speck: ['#fff6da', '#b98b4c', '#d9b173'],
     slope: 1.0, fall: 70, sway: 10, depth: 23, fallSize: 2, bitScale: 1.6, soft: '#f3dcaa', farAlpha: 0.5,
     kinds: ['grain'], colors: [['#fbe7b8'], ['#e2b975'], ['#c99a58'], ['#fff3d2']],
+    sun: [0.8, 0.16],
     extra(s) { s.open = tower(true); s.plain = tower(false); s.bucket = bucket(); },
     // a scoop is carried in its bucket and turned out where it is dropped
     drawBody(g, c, covered) {
@@ -260,12 +264,12 @@
     // light and springy: bounces along, then bursts wide and flutters down
     feel: { gravity: 0.7, air: 0.45, bounce: 0.5, grip: 0.988, smash: 700, burst: 1150, lift: 420, inherit: 0.5, drop: 0.4, drag: 0.974, flutter: 420 },
     css: { bg: '#f2c78f', ink: '#40200f', 'on-ink': '#fff4e2', panel: '#fff5e5f0', soft: '#80583a', line: '#40200f26', accent: '#b23c17' },
-    letter: '#38140a', shadow: '#4a1f0c48', deep: '#5e2411',
+    letter: '#38140a', shadow: '#3a160868', deep: '#5e2411',
     pile: ['#d98a3a', '#b8562a', '#7d3418'], edge: '#eba94e', shade: '#7d341833',
     slope: 1.3, fall: 90, sway: 60, depth: 27, fallSize: 8, loose: true, soft: '#f0c58a', farAlpha: 0.8,
     kinds: ['maple', 'oval', 'oak', 'maple', 'oval'],
     colors: [['#dc5a2c', '#c0421f', '#7d2410'], ['#eeb23c', '#d8942a', '#94601a'], ['#a9642c', '#8c4d20', '#5a2e12'], ['#c43324', '#a3241c', '#6b1410'], ['#e98a33', '#cf6f24', '#8c4414']],
-    body: s => bundle('#a34f24', s.sprites, 80), lit: () => light(1, '#4a1a0a90', '#ffdf9a90'),
+    body: s => bundle('#a34f24', s.sprites, 80), lit: () => light('#35101cd8', '#ffe6a088'), sun: [0.8, 0.36],
     behind(g, r, f, level) {
       // two rows of spines, bristling when poked
       const k = f.t(level ? 0 : 1), long = f.happy ? 1.5 : 1.38;
@@ -305,7 +309,7 @@
   const monsoon = {
     name: 'Monsoon', title: 'Rain day', hint: 'Stack the boats, ram them, stir the water. Or write and press Enter to fold one',
     css: { bg: '#4e7078', ink: '#f0f8f5', 'on-ink': '#17323a', panel: '#19323aea', soft: '#b5cfcc', line: '#ffffff2c', accent: '#ffc062' },
-    letter: '#f0f8f5', shadow: '#0c242a40',
+    letter: '#f0f8f5', shadow: '#0c242a40', sun: [0.3, 0.05],
     pile: ['#b9ded9cc', '#5fa3a8d8', '#2c6a78ee'], edge: '#e6f7f2', shade: '#d9f2ec38',
     slope: 1, fall: 260, sway: 4, depth: 25, fallSize: 3, water: true, speed: 9, lean: 0.18, soft: '#d9f0ec', farAlpha: 0.4,
     kinds: ['flake'], colors: [['#d9f2ec'], ['#a4d2cf'], ['#ecfaf6'], ['#83bcbe']],
@@ -313,22 +317,22 @@
       s.streak = image(14, 32, g => { const f = g.createLinearGradient(0, 2, 0, 30); f.addColorStop(0, '#e6f7f200'); f.addColorStop(1, '#e6f7f2d0'); line(g, f, 1.2, 4.5, 3, 9.5, 29); });
     },
     boat(g, label) {
-      poly(g, '#d3c9b4', -20, -17, 0, -44, 20, -17);
-      poly(g, '#fffaf0', -20, -17, 0, -44, 3, -17);
-      poly(g, '#efe7d5', -34, -20, 0, -15, 34, -20, 18, 3, -18, 3);
-      poly(g, '#fbf5e8', -34, -20, 0, -15, 0, 3, -18, 3);
-      line(g, '#b8ab91', 0.8, -34, -20, 0, -15, 34, -20);
+      poly(g, '#b8391f', -21, -17, 0, -54, 21, -17);
+      poly(g, '#ff6a3a', -21, -17, 0, -54, 3, -17);
+      poly(g, '#e2912a', -34, -20, 0, -15, 34, -20, 18, 3, -18, 3);
+      poly(g, '#ffc53d', -34, -20, 0, -15, 0, 3, -18, 3);
+      line(g, '#fff0c0', 1, -34, -20, 0, -15, 34, -20);
       if (!label) return;
-      g.font = '600 10px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#23505c';
+      g.font = '600 10px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a1c08';
       g.fillText(label, 0, -9.5, 45);
     },
     sheet(g, q) {
       const w = 36 - 6 * q, h = 25 * (1 - q * 0.45), c = q * 24;
       g.rotate(Math.sin(q * 5) * 0.3);
-      poly(g, '#fffaf0', -w, -h - 14 + c * 0.6, -w + c, -h - 14, w - c, -h - 14, w, -h - 14 + c * 0.6, w, h - 14, -w, h - 14);
-      poly(g, '#d3c9b4', -w, -h - 14 + c * 0.6, -w + c, -h - 14, -w + c, -h - 14 + c * 0.6);
-      poly(g, '#d3c9b4', w, -h - 14 + c * 0.6, w - c, -h - 14, w - c, -h - 14 + c * 0.6);
-      for (let i = 0; i < 3; i++) line(g, '#23505c66', 1.3, -w * 0.5, -20 + i * 7, w * (0.5 - i * 0.15), -20 + i * 7);
+      poly(g, '#ffc53d', -w, -h - 14 + c * 0.6, -w + c, -h - 14, w - c, -h - 14, w, -h - 14 + c * 0.6, w, h - 14, -w, h - 14);
+      poly(g, '#e2912a', -w, -h - 14 + c * 0.6, -w + c, -h - 14, -w + c, -h - 14 + c * 0.6);
+      poly(g, '#e2912a', w, -h - 14 + c * 0.6, w - c, -h - 14, w - c, -h - 14 + c * 0.6);
+      for (let i = 0; i < 3; i++) line(g, '#3a1c0866', 1.3, -w * 0.5, -20 + i * 7, w * (0.5 - i * 0.15), -20 + i * 7);
     },
     pad(g) {
       oval(g, 0, -3, 30, 6.5, 0, '#2f6b45');

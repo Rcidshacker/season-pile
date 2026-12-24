@@ -94,6 +94,8 @@ Drawing uses Canvas 2D. WebGL would allow far more particles, but a few thousand
 
 **Landscapes.** Each season has a far and a near layer on canvases behind the page, painted once per window size and crossfaded with CSS. They shift slightly with the pointer. The other seasons are painted in the first seconds while the page is idle, so later switches cost almost nothing; a switch before that paints its scene on the spot. Small life (smoke, butterflies, gulls, lamp, geese) is drawn each frame.
 
+**Light.** Every scene has one key light: the sun, the moon, or in monsoon a break in the clouds. Clumps are shaded and rimmed from its real position on screen (`sun` in `seasons.js`), and their shadow falls away from it along the pile. Sandcastles and boats have their lit side painted in. The landscape gets deeper and quieter with distance from the light (`fall` in `scenery.js`), so the figure and the pile carry the loudest colour.
+
 **Memory.** Piles, figures and boats of every season are saved in the browser's local storage when the page is hidden or closed. A damaged save is ignored.
 
 **Sound.** Off until the button is pressed. Everything is made from filtered noise and short tones; there are no audio files.

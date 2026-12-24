@@ -623,6 +623,10 @@
     c.gx = (c.gx || 0) + (tx - (c.gx || 0)) * 0.12; c.gy = (c.gy || 0) + (ty - (c.gy || 0)) * 0.12;
     face.gx = c.gx; face.gy = c.gy; face.covered = covered;
   }
+  const sunAngle = (x, y) => Math.atan2(season.sun[1] * H - y, season.sun[0] * W - x);
+  function shine(g, d, angle, alpha) {
+    g.save(); g.rotate(angle); g.globalAlpha *= alpha; g.drawImage(season.shine, -d / 2, -d / 2, d, d); g.restore();
+  }
   function drawClumps(g, alpha) {
     const list = world.clumps, on = new Map();
     for (const c of list) if (c.under) on.set(c.under, c);
@@ -640,7 +644,15 @@
       // the shadow stays on the ground and fades as the clump leaves it
       if (!c.level) {
         const ground = Sim.groundY(Sim.surfaceBelow(world, x, y), x), near = clamp(1 - (ground - y - c.r) / 150, 0, 1);
-        if (near) { g.globalAlpha = near * grow; oval(g, x - 4, ground, c.r * (1.15 - near * 0.23), 5, 0, season.shadow); g.globalAlpha = 1; }
+        if (near) {
+          // it falls away from the sun or the moon and ends where the surface ends
+          const s = Sim.surfaceBelow(world, x, y), away = -Math.cos(sunAngle(x, y)), a = clamp(x - c.r * (0.9 - Math.min(0, away) * 1.5), s.x0, s.x1), b = clamp(x + c.r * (0.9 + Math.max(0, away) * 1.5), s.x0, s.x1);
+          // and follows the shape of the pile
+          g.globalAlpha = near * grow; g.fillStyle = season.shadow; g.beginPath();
+          for (let i = 0; i <= 16; i++) { const q = a + (b - a) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1); }
+          for (let i = 15; i > 0; i--) { const q = a + (b - a) * i / 16; g.lineTo(q, Sim.groundY(s, q) + 1 + 9 * Math.sin(Math.PI * i / 16)); }
+          g.fill(); g.globalAlpha = 1;
+        }
       }
       g.save();
       if (grow < 1) { g.globalAlpha = grow; g.translate(0, (1 - grow) * season.depth); }
@@ -658,7 +670,7 @@
       else {
         const d = c.r * 2.28;
         g.save(); g.rotate(c.ang); g.drawImage(season.texture, -d / 2, -d / 2, d, d); g.restore();
-        g.drawImage(season.shine, -d / 2, -d / 2, d, d);
+        shine(g, d, sunAngle(x, y), 1);
       }
       if (c.since !== undefined) {
         // in a three-high figure the face belongs to the top; towers keep every floor
@@ -669,6 +681,8 @@
           face.t = () => pop((now - c.since - 0.35) * 3);
           season.top(g, c.r, face);
         }
+        // faces sit in the same light as the body
+        if (season.shine && c.level) shine(g, c.r * 2.28, sunAngle(x, y), 0.4);
       }
       g.restore();
     }

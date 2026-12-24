@@ -37,6 +37,18 @@
     f.addColorStop(0, clear); f.addColorStop(0.5, color); f.addColorStop(1, clear);
     g.fillStyle = f; g.fillRect(0, y - h, W, h * 2);
   }
+  // the landscape grows quieter and deeper with distance from the sun or the moon
+  function fall(g, W, H, x, y, color) {
+    const size = Math.hypot(W, H), f = g.createRadialGradient(W * x, H * y, size * 0.105, W * x, H * y, size * 0.74);
+    f.addColorStop(0, color.slice(0, 7) + '00'); f.addColorStop(1, color);
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(0, 0, W, H); g.restore();
+  }
+  // a veil over everything below `from` takes the edge off loud colours
+  function veil(g, W, H, color, from = 0) {
+    const f = g.createLinearGradient(0, H * from, 0, H * (from + 0.04));
+    f.addColorStop(0, color.slice(0, 7) + '00'); f.addColorStop(1, color);
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(0, 0, W, H); g.restore();
+  }
   // fine paper grain keeps large gradients from banding
   function grain(g, W, H, strength) {
     const c = document.createElement('canvas'), r = random(11);
@@ -100,6 +112,7 @@
       const far = ridge(g, W, H, H * 0.73, H * 0.035, 8, W * 0.2, 0.4, '#7d8dbd', '#a7aed2');
       for (let x = 0; x < W; x += 5 * u + r() * 9 * u) pine(g, x, far(x) + 3, (16 + r() * 18) * u, '#6476a8', '', false, r);
       mist(g, W, H * 0.77, H * 0.05, '#cfc6dc90', '#cfc6dc00');
+      fall(g, W, H, 0.84, 0.17, '#0e1a3c80');
       grain(g, W, H, 9);
     },
     near(g, W, H, u) {
@@ -132,6 +145,7 @@
         }
       }
       ridge(g, W, H, H * 0.965, H * 0.014, 44, W * 0.25, 0.3, '#d5def5', '#aab9e2');
+      fall(g, W, H, 0.84, 0.17, '#16244c70');
       grain(g, W, H, 7);
       return { smoke: [W * 0.2 + 24 * u, mid(W * 0.2) - 62 * u], u };
     },
@@ -210,18 +224,19 @@
   const BLOSSOM = ['#d9789b', '#f0a0ba', '#fbc6d5', '#fff0f3'];
   const spring = {
     far(g, W, H, u) {
-      sky(g, W, H, [0, '#f1c3d0'], [0.35, '#f9dcd8'], [0.62, '#fdf0de'], [1, '#fdf3e2']);
+      sky(g, W, H, [0, '#8fc3dc'], [0.35, '#b9dce4'], [0.62, '#f3f0de'], [1, '#fdf3e2']);
       const r = random(17);
       glow(g, W * 0.2, H * 0.42, 330 * u, '#fff6d8ff', '#fff6d800');
       dot(g, W * 0.2, H * 0.42, 40 * u, '#fffbe8');
-      for (const [x, y, s] of [[0.68, 0.17, 1.1], [0.88, 0.3, 0.7], [0.38, 0.12, 0.6]]) cloud(g, W * x, H * y, s * u, '#fff6f3', '#f8d9da', r);
-      ridge(g, W, H, H * 0.6, H * 0.1, 71, W * 0.17, 0.42, '#dcc2d6', '#f3dcdc');
+      for (const [x, y, s] of [[0.68, 0.17, 1.1], [0.88, 0.3, 0.7], [0.38, 0.12, 0.6]]) cloud(g, W * x, H * y, s * u, '#ffffff', '#d5e6ec', r);
+      ridge(g, W, H, H * 0.6, H * 0.1, 71, W * 0.17, 0.42, '#b4c3d8', '#dfe3e2');
       mist(g, W, H * 0.66, H * 0.08, '#fff3eac0', '#fff3ea00');
-      ridge(g, W, H, H * 0.68, H * 0.06, 12, W * 0.2, 0.38, '#c3bdcd', '#dfd9d2');
+      ridge(g, W, H, H * 0.68, H * 0.06, 12, W * 0.2, 0.38, '#a9bccb', '#d3dcd4');
       mist(g, W, H * 0.73, H * 0.06, '#fff5e8c0', '#fff5e800');
       const m = ridge(g, W, H, H * 0.76, H * 0.035, 9, W * 0.22, 0.35, '#a9c0a4', '#cddbb4');
       for (let x = 0; x < W; x += (16 + r() * 60) * u) { const s = (9 + r() * 12) * u, pink = r() < 0.4; crown(g, x, m(x) - s * 0.5, s, s * 0.8, pink ? ['#dc9db4', '#f0bccb', '#fbdbe2'] : ['#7f9f86', '#9cb894', '#bccfa4'], r, -1, 10, 0.42); }
       mist(g, W, H * 0.8, H * 0.04, '#fff8e680', '#fff8e600');
+      fall(g, W, H, 0.2, 0.42, '#3f7ba070');
       grain(g, W, H, 7);
     },
     near(g, W, H, u) {
@@ -273,6 +288,8 @@
       };
       branch(-20 * u, H * 0.05, 0.12, 220 * u, 13 * u, 3);
       branch(-20 * u, H * 0.2, -0.05, 130 * u, 8 * u, 2);
+      veil(g, W, H, '#9a9aa848');
+      fall(g, W, H, 0.2, 0.42, '#3f587870');
       grain(g, W, H, 7);
       return { u };
     },
@@ -305,14 +322,15 @@
       for (let i = 0; i < 16; i++) { const x = r() * W * 0.2; crown(g, x, land(x) - 1 * u, 9 * u, 7 * u, ['#3f7d6c', '#5c9a74', '#8cc08a'], r, 1, 9, 0.45); }
       const lx = W * 0.215, ly = land(lx) + 3 * u;
       poly(g, '#ffffff', lx - 8 * u, ly, lx - 5 * u, ly - 58 * u, lx + 5 * u, ly - 58 * u, lx + 8 * u, ly);
-      for (const q of [0.12, 0.52]) poly(g, '#e4604a', lx - (8 - 3 * q) * u, ly - 58 * q * u, lx - (8 - 3 * (q + 0.2)) * u, ly - 58 * (q + 0.2) * u, lx + (8 - 3 * (q + 0.2)) * u, ly - 58 * (q + 0.2) * u, lx + (8 - 3 * q) * u, ly - 58 * q * u);
+      for (const q of [0.12, 0.52]) poly(g, '#c08373', lx - (8 - 3 * q) * u, ly - 58 * q * u, lx - (8 - 3 * (q + 0.2)) * u, ly - 58 * (q + 0.2) * u, lx + (8 - 3 * (q + 0.2)) * u, ly - 58 * (q + 0.2) * u, lx + (8 - 3 * q) * u, ly - 58 * q * u);
       g.fillStyle = '#35525c'; g.fillRect(lx - 7 * u, ly - 61 * u, 14 * u, 3 * u); g.fillStyle = '#ffe9a0'; g.fillRect(lx - 4 * u, ly - 69 * u, 8 * u, 8 * u);
       poly(g, '#c94632', lx - 6 * u, ly - 69 * u, lx, ly - 77 * u, lx + 6 * u, ly - 69 * u);
       const w = g.createLinearGradient(0, sea, 0, H * 0.9);
-      w.addColorStop(0, '#2f94b4'); w.addColorStop(0.45, '#4fb9c4'); w.addColorStop(1, '#a5e2d6');
+      w.addColorStop(0, '#4b8ba0'); w.addColorStop(0.45, '#74adb2'); w.addColorStop(1, '#b0d3c8');
       g.fillStyle = w; g.fillRect(0, sea, W, H - sea);
       g.fillStyle = '#ffffff50'; g.fillRect(0, sea, W, 1.5);
       for (let i = 0; i < 190; i++) { const q = Math.pow(r(), 1.3); oval(g, r() * W, sea + 4 + q * H * 0.2, (5 + q * 40) * (0.4 + r()) * u, (0.5 + q * 1.3) * u, 0, r() < 0.65 ? '#ffffff40' : '#1f7f9c30'); }
+      fall(g, W, H, 0.8, 0.16, '#3d7088a0');
       grain(g, W, H, 7);
       return { u, sea };
     },
@@ -328,12 +346,12 @@
       // parasol and towel
       const x = W * 0.83, y = H * 0.945;
       oval(g, x + 34 * u, y + 6 * u, 78 * u, 9 * u, 0, '#a77c4260');
-      poly(g, '#2f93ad', x + 8 * u, y - 4 * u, x + 92 * u, y - 4 * u, x + 112 * u, y + 11 * u, x + 16 * u, y + 11 * u);
+      poly(g, '#7199a0', x + 8 * u, y - 4 * u, x + 92 * u, y - 4 * u, x + 112 * u, y + 11 * u, x + 16 * u, y + 11 * u);
       for (let i = 0; i < 4; i++) poly(g, '#ffffff', x + (20 + i * 22) * u, y - 4 * u, x + (26 + i * 22) * u, y - 4 * u, x + (33 + i * 25) * u, y + 11 * u, x + (26 + i * 25) * u, y + 11 * u);
       g.save(); g.translate(x, y + 5 * u); g.rotate(0.17);
       line(g, '#f6f1e2', 4 * u, 0, 0, 0, -150 * u);
       g.translate(0, -142 * u);
-      const R = 86 * u, cols = ['#e4523b', '#fff6e6', '#e4523b', '#fff6e6', '#e4523b', '#fff6e6'];
+      const R = 86 * u, cols = ['#c27f6c', '#f3eadb', '#c27f6c', '#f3eadb', '#c27f6c', '#f3eadb'];
       cols.forEach((c, i) => {
         const at = k => Math.sin((k / 6 - 0.5) * Math.PI) * R, a = at(i), b = at(i + 1);
         g.fillStyle = c; g.beginPath(); g.moveTo(0, -52 * u); g.quadraticCurveTo(a * 0.95, -46 * u, a, 0); g.quadraticCurveTo((a + b) / 2, 9 * u, b, 0); g.quadraticCurveTo(b * 0.95, -46 * u, 0, -52 * u); g.fill();
@@ -347,6 +365,7 @@
         const gx = W * cx + (r() - 0.5) * 130 * u * s, h = (26 + r() * 52) * u * s, lean = (r() - 0.35) * 44 * u;
         curve(g, ['#7da35a', '#a3bd6c', '#5f8a4c'][i % 3], 1.9 * u, gx, H * 0.985, gx + lean * 0.2, H * 0.985 - h * 0.7, gx + lean, H * 0.985 - h);
       }
+      fall(g, W, H, 0.8, 0.16, '#5a605c70');
       grain(g, W, H, 7);
       return { u };
     },
@@ -391,6 +410,14 @@
       sky(g, W, H, [0, '#2f4b55'], [0.3, '#4d6f78'], [0.55, '#7f9f9f'], [0.72, '#b3c6bb']);
       const r = random(37);
       for (let i = 0; i < 46; i++) { const x = r() * W, y = r() * r() * H * 0.26, s = (70 + r() * 150) * u; g.save(); g.translate(x, y); g.scale(1, 0.3); glow(g, 0, 0, s * 1.5, r() < 0.55 ? '#26404a70' : '#7f9da04c', r() < 2 && i % 2 ? '#26404a00' : '#4d6f7800'); g.restore(); }
+      // a break in the clouds, with the light falling towards the box
+      g.save(); g.translate(W * 0.3, H * 0.05); g.scale(1, 0.42); glow(g, 0, 0, 330 * u, '#eef6e8e0', '#eef6e800'); g.restore();
+      for (const [a, b, c, color] of [[0.25, 0.3, 0.2, '#eef6e808'], [0.29, 0.44, 0.13, '#eef6e807'], [0.33, 0.56, 0.08, '#eef6e804']]) {
+        const f = g.createLinearGradient(0, 0, 0, H * 0.62);
+        f.addColorStop(0, color.slice(0, 7) + '00'); f.addColorStop(0.18, color); f.addColorStop(1, color.slice(0, 7) + '00');
+        // thin slices of growing width give each shaft a soft edge
+        for (let i = 0; i < 8; i++) { const q = i / 16; poly(g, f, W * (a + 0.045 * q), 0, W * (a + 0.045 * (1 - q)), 0, W * (b + c * (1 - q)), H * 0.62, W * (b + c * q), H * 0.62); }
+      }
       ridge(g, W, H, H * 0.57, H * 0.13, 63, W * 0.15, 0.45, '#6d9095', '#a8bfb7');
       mist(g, W, H * 0.6, H * 0.08, '#c6d5cb90', '#c6d5cb00');
       ridge(g, W, H, H * 0.67, H * 0.085, 18, W * 0.18, 0.42, '#557f80', '#94b1a5');
@@ -399,6 +426,7 @@
       for (let x = 0; x < W; x += (7 + r() * 26) * u) { const s = (7 + r() * 11) * u; crown(g, x, m(x) - s * 0.3, s, s * 0.8, ['#2f5c58', '#427367', '#5c8f76'], r, 1, 7, 0.45); }
       for (let i = 0; i < 8; i++) { const x = r() * W; palm(g, x, m(x) + 4, (40 + r() * 26) * u, (6 + r() * 8) * u, '#2f5c58', '#4c8070', r); }
       mist(g, W, H * 0.79, H * 0.045, '#cddccd90', '#cddccd00');
+      fall(g, W, H, 0.3, 0.04, '#1d343c70');
       grain(g, W, H, 8);
     },
     near(g, W, H, u) {
@@ -418,7 +446,7 @@
       }
       // hut with a lamp in the doorway
       g.save(); g.translate(W * 0.17, hut + 6 * u); g.scale(u * 1.15, u * 1.15);
-      glow(g, 6, -14, 120, '#ffc26a80', '#ffc26a00');
+      glow(g, 6, -14, 100, '#ffc26a40', '#ffc26a00');
       for (const x of [-34, -12, 14, 36]) line(g, '#2c2a26', 3, x, 6, x, -10);
       g.fillStyle = '#5b4a37'; g.fillRect(-38, -36, 78, 28); for (let i = 0; i < 10; i++) line(g, '#46382a', 1, -34 + i * 8, -35, -34 + i * 8, -9);
       g.fillStyle = '#ffcf7a'; g.fillRect(-4, -31, 16, 22); g.fillRect(-28, -29, 13, 10); line(g, '#46382a', 1.4, -21.5, -29, -21.5, -19);
@@ -435,6 +463,7 @@
         g.fillStyle = i % 2 ? '#1c4a42' : '#245a4c'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + side * Math.cos(a - 0.4) * len * 0.6, y + Math.sin(a - 0.4) * len * 0.75, ex, ey); g.quadraticCurveTo(x + side * Math.cos(a + 0.35) * len * 0.6, y + Math.sin(a + 0.35) * len * 0.6, x, y); g.fill();
         line(g, '#4d8a6c', 1.4 * u, x, y, ex, ey);
       }
+      fall(g, W, H, 0.3, 0.04, '#16292f60');
       grain(g, W, H, 7);
       return { lamp: [W * 0.17 + 5 * u, hut - 18 * u], u };
     },
@@ -442,7 +471,7 @@
       if (!spots) return;
       const [x, y] = spots.lamp, u = spots.u;
       g.globalAlpha = calm ? 0.4 : 0.4 + Math.sin(t * 7) * 0.05 + Math.sin(t * 2.3) * 0.1;
-      glow(g, x - 24, y - 12, 80 * u, '#ffd08a70', '#ffd08a00');
+      glow(g, x - 24, y - 12, 70 * u, '#ffd08a30', '#ffd08a00');
       g.globalAlpha = 1;
       // rain drops opening on the paddies
       if (calm) return;
@@ -477,6 +506,8 @@
       g.fillStyle = lake; g.fillRect(0, y0, W, H - y0);
       for (let i = 0; i < 260; i++) { const q = r(), x = r() * W; oval(g, x, y0 + q * H * 0.13, (8 + q * 34) * (0.4 + r()) * u, (0.6 + q) * u, 0, r() < 0.5 ? '#fff1ca55' : '#b8582c30'); }
       for (let i = 0; i < 60; i++) { const q = r(); oval(g, W * 0.8 + (r() - 0.5) * (50 + q * 60) * u, y0 + q * H * 0.13, (8 + q * 20) * u, (0.8 + q) * u, 0, '#fffbe690'); }
+      veil(g, W, H, '#b0846a5c', 0.68);
+      fall(g, W, H, 0.8, 0.36, '#7a5a5c90');
       grain(g, W, H, 7);
     },
     near(g, W, H, u) {
@@ -504,6 +535,8 @@
       ridge(g, W, H, H * 0.965, H * 0.014, 91, W * 0.3, 0.3, '#c07a35', '#8f4f24');
       tree(W * 0.075, H * 0.975, 235 * u, 142 * u, FIRE[0]);
       for (let i = 0; i < 260; i++) { const c = FIRE[i % 4]; oval(g, r() * W, H * (0.955 + r() * 0.045), (2.5 + r() * 3) * u, (1.2 + r() * 1.4) * u, r() * 3, c[1 + i % 3]); }
+      veil(g, W, H, '#8a685650');
+      fall(g, W, H, 0.8, 0.36, '#3f2a3078');
       grain(g, W, H, 7);
       return { u };
     },

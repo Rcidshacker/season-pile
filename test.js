@@ -209,8 +209,11 @@ const levels = list => list.map(c => c.level).join();
   for (let i = 0; i < 12; i++) S.addBoat(w, 400, 250);
   assert.strictEqual(w.boats.length, 6);
   run(w, 12);
-  const xs = w.boats.map(b => b.x).sort((a, b) => a - b);
-  for (let i = 1; i < xs.length; i++) assert(xs[i] - xs[i - 1] > 40, 'boats overlap: ' + xs.map(Math.round));
+  // some went over the edge; one that landed on another rides along with it
+  for (const s of w.surfaces) {
+    const xs = w.boats.filter(b => !b.under && S.surfaceBelow(w, b.x, b.y - S.DRAFT - 6) === s).map(b => b.x).sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) assert(xs[i] - xs[i - 1] > 40, 'boats overlap: ' + xs.map(Math.round));
+  }
 }
 
 // saving and loading keeps figures and material, also into another window size

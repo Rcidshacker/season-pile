@@ -98,7 +98,7 @@
     return b;
   }
   // a boat with words on it is larger, so they can be read
-  const boatSize = b => b.label ? 1.35 : 1;
+  const boatSize = b => b.label ? 1.4 : 1.1;
   const DECK = 19;
   const cargoOf = (w, b) => w.boats.find(o => o.under === b);
   const boatLevel = b => b.under ? 1 + boatLevel(b.under) : 0;
